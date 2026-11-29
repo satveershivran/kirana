@@ -3,40 +3,49 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b5d57">
+<meta name="theme-color" content="#083b36">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SS Kirana">
 <title>SS KIRANA SOLUTION</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <section id="login" hidden>
+  <img class="ll" src="icon-192.png" alt="SS KIRANA SOLUTION">
   <h1>SS KIRANA SOLUTION</h1>
-  <p style="color:var(--mu);margin-top:0">Apne email aur password se login karo</p>
+  <p class="lsub">Apne email aur password se login karo</p>
   <label>Email</label><input id="em" type="email" autocomplete="username">
   <label>Password</label><input id="pw" type="password" autocomplete="current-password">
   <p class="err" id="lerr"></p>
   <button id="lbtn" style="width:100%">Login karo</button>
+  <div class="bft dk"><img src="brand.png" alt="SS Developers"><div><b>SS Developers</b><small>Your Vision, Our Innovation.</small><a href="tel:8949031009">📞 8949031009</a></div></div>
 </section>
 
 <div id="app" hidden>
-  <header><h1>SS KIRANA SOLUTION</h1><button class="g" id="scBtn">Scan</button><button class="g" id="out">Logout</button></header>
-  <nav id="tabs"><button class="on" data-t="items">Saman</button><button data-t="bill">Billing</button><button data-t="cash">Cashbook</button></nav>
+  <header><div class="brand"><img class="hl" src="icon-192.png" alt=""><h1>SS KIRANA SOLUTION</h1></div><button class="g" id="scBtn">Scan</button><button class="g" id="out">Logout</button></header>
+  <nav id="tabs"><button class="on" data-t="items"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10"/></svg>Saman</button><button data-t="bill"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6"/></svg>Billing</button><button data-t="cash"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3V4zM8 8h7M8 12h7"/></svg>Cashbook</button></nav>
   <main id="vItems">
     <input id="q" placeholder="Saman ka naam ya barcode khojo">
     <div id="cnt" style="color:var(--mu);font-size:13px;margin-top:8px"></div>
     <div id="list"></div>
   </main>
   <main id="vBill" hidden>
-    <button id="live" style="width:100%;padding:14px">Scan chalu karo</button>
+    <button id="live" class="hero"><svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2M4 12h16"/></svg>Scan chalu karo</button>
     <input id="bq" placeholder="Ya naam se khojo aur jodo" style="margin-top:8px">
     <div id="bres"></div>
     <div id="blist"></div>
-    <div class="bl">
+    <div class="bl sum">
       <div class="kv"><span>Jod</span><b id="bsub">₹0</b></div>
       <label style="display:flex;gap:8px;align-items:center;font-size:16px;color:var(--tx)"><input type="checkbox" id="dcOn" style="width:auto"> Discount lagao</label>
       <div class="row" id="dcBox" hidden><select id="dcT"><option value="p">% (percent)</option><option value="f">₹ (fix)</option></select><input id="dcV" type="number" inputmode="decimal" placeholder="Kitna"></div>
-      <div class="kv" style="margin-top:8px"><span>Kul</span><span class="tot" id="btot">₹0</span></div>
+      <div class="kv big"><span>Kul</span><span class="tot" id="btot">₹0</span></div>
       <div class="row"><div><label>Customer mobile (ho to)</label><input id="cmob" type="tel" inputmode="numeric" maxlength="10"></div><div><label>Payment</label><select id="pay"><option>Cash</option><option>UPI</option></select></div></div>
       <div class="row" style="margin-top:12px"><button id="bwa">Save + WhatsApp</button><button id="bpr">Save + Print</button></div>
       <button class="g" id="bsv" style="width:100%;margin-top:8px;color:var(--ac)">Sirf save</button>
@@ -45,8 +54,9 @@
   </main>
   <main id="vCash" hidden>
     <input type="date" id="cd">
-    <div class="bl" id="csum"></div>
+    <div id="csum"></div>
     <div id="cbills"></div>
+    <div class="bft"><img src="brand.png" alt="SS Developers"><div><b>SS Developers</b><small>App banane wale: Your Vision, Our Innovation.</small><div class="row" style="margin-top:8px"><a class="ab" href="tel:8949031009">📞 Call</a><a class="ab" href="https://wa.me/918949031009" target="_blank" rel="noopener">💬 WhatsApp</a></div><small style="margin-top:6px">Sampark: 8949031009</small></div></div>
     <div class="row" style="margin-top:14px"><button class="g" id="cvb" style="color:var(--ac)">Bills ka backup (CSV)</button><button class="g" id="cvi" style="color:var(--ac)">Saman ka backup (CSV)</button></div>
   </main>
   <button class="fab" id="add">+ Naya saman</button>
@@ -70,6 +80,7 @@
 <div id="lbl"><div id="lname" style="font-weight:700;font-size:14px"></div><svg id="lsvg"></svg><div id="lprice" style="font-size:14px"></div></div>
 <div class="modal" id="qm" hidden><div><b id="qt"></b><label>Kitni matra?</label><div class="row"><input id="qv" type="number" inputmode="decimal"><select id="qu" style="flex:0 0 90px"><option value="g">gm</option><option value="kg">kg</option></select></div><div class="row" style="margin-top:14px"><button id="qok">Jodo</button><button class="g" id="qno" style="color:var(--tx)">Raho</button></div></div></div>
 <div id="rcpt"></div>
+<div id="okb" hidden><div class="okc"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M14 27l8 8 16-17"/></svg><b id="okt"></b><small id="oks"></small></div></div>
 <div id="toast" hidden></div>
 
 <script type="module" src="app.js"></script>

@@ -13,10 +13,11 @@ const app=initializeApp({
 const auth=getAuth(app);
 const db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 const $=id=>document.getElementById(id);
+const hv=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 let items={},unsub=null,editing=null,pend=null,paused=false;
 
 function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(t.h);t.h=setTimeout(()=>t.hidden=true,2500)}
-function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator();o.frequency.value=1000;o.connect(c.destination);o.start();setTimeout(()=>{o.stop();c.close()},120)}catch(e){}}
+function beep(){hv(25);try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator();o.frequency.value=1000;o.connect(c.destination);o.start();setTimeout(()=>{o.stop();c.close()},120)}catch(e){}}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ---------- Login ---------- */
@@ -34,11 +35,16 @@ $('lbtn').onclick=async()=>{
 $('out').onclick=()=>signOut(auth);
 
 /* ---------- List ---------- */
+function rowHtml(i){
+  const h=[...i.name].reduce((a,c)=>a*31+c.charCodeAt(0),7)%360,u=i.unit==='kg'?'kg':'pcs',st=i.stock??0;
+  const c=st<=0?'<span class="chip no">Stock khatam</span>':st<=5?`<span class="chip lo">Kam stock: ${st} ${u}</span>`:`<span class="chip">Stock ${st} ${u}</span>`;
+  return `<div class="it" data-b="${esc(i.barcode)}"><i class="av" style="background:hsl(${h} 55% 45%/.18);color:hsl(${h} 60% 50%)">${esc(i.name[0]||'?').toUpperCase()}</i><div class="mid"><b>${esc(i.name)}</b><small>${esc(i.barcode)}${i.type==='loose'?' | loose':''}</small>${c}</div><span class="pr">₹${i.price}${i.unit==='kg'?'/kg':''}</span></div>`;
+}
 function render(){
   const q=$('q').value.trim().toLowerCase();
   const arr=Object.values(items).filter(i=>!q||i.name.toLowerCase().includes(q)||i.barcode.includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
   $('cnt').textContent=Object.keys(items).length+' saman'+(q?' | '+arr.length+' mile':'');
-  $('list').innerHTML=arr.length?arr.map(i=>`<div class="it" data-b="${esc(i.barcode)}"><div><b>${esc(i.name)}</b><small>${esc(i.barcode)} | stock ${i.stock??0} ${i.unit==='kg'?'kg':'pcs'}${i.type==='loose'?' | loose':''}</small></div><span class="pr">₹${i.price}${i.unit==='kg'?'/kg':''}</span></div>`).join(''):'<p style="color:var(--mu);text-align:center;margin-top:40px">Abhi koi saman nahi hai. Neeche "Naya saman" dabao.</p>';
+  $('list').innerHTML=arr.length?arr.map(rowHtml).join(''):'<div class="empty"><i>📦</i>Abhi koi saman nahi hai.<br>Neeche "Naya saman" dabao.</div>';
 }
 $('q').oninput=render;
 $('list').onclick=e=>{const r=e.target.closest('.it');if(r)openForm(r.dataset.b)};
@@ -132,6 +138,7 @@ function showTab(t){
   curTab=t;
   for(const k of ['Items','Bill','Cash'])$('v'+k).hidden=k.toLowerCase()!==t;
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  const cur=$('v'+t[0].toUpperCase()+t.slice(1));cur.classList.remove('in');void cur.offsetWidth;cur.classList.add('in');
   $('add').hidden=t!=='items';
   if(t==='cash')loadCash();
 }
@@ -140,6 +147,8 @@ $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.
 /* ---------- Billing ---------- */
 let bill=[];
 const R=x=>Math.round(x*100)/100,fm=x=>'₹'+R(x);
+const fdate=d=>d.split('-').reverse().join('-');
+const ftime=t=>{const [h,m]=t.split(':');return ((h%12)||12)+':'+m+(h>=12?' PM':' AM')};
 function qtxt(r){return r.u==='kg'?(r.q<1?Math.round(r.q*1000)+' gm':R(r.q)+' kg'):R(r.q)+' pcs'}
 function askQty(it,cur,cb){
   paused=true;$('qt').textContent=it.name;
@@ -150,14 +159,16 @@ function askQty(it,cur,cb){
   $('qok').onclick=()=>{let v=parseFloat($('qv').value);if(!(v>0))return toast('Sahi matra daalo');if(kg&&$('qu').value==='g')v=v/1000;end();cb(v)};
   $('qno').onclick=end;
 }
+function popRow(c){const k=bill.findIndex(r=>r.b===c),e=$('blist').children[k];if(e){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}}
+function bump(el){el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump')}
 function info(it){$('sinfo').textContent=it.name+' jud gaya | Kul '+fm(totals().tot)}
 function addToBill(it){
   const row=bill.find(r=>r.b===it.barcode);
   if(it.type==='loose'){
-    askQty(it,0,q=>{if(row)row.q=R(row.q+q);else bill.push({b:it.barcode,n:it.name,u:it.unit,r:it.price,q,loose:1});drawBill();info(it)});
+    askQty(it,0,q=>{if(row)row.q=R(row.q+q);else bill.push({b:it.barcode,n:it.name,u:it.unit,r:it.price,q,loose:1});drawBill();popRow(it.barcode);info(it)});
   }else{
     if(row)row.q++;else bill.push({b:it.barcode,n:it.name,u:it.unit,r:it.price,q:1});
-    drawBill();info(it);
+    drawBill();popRow(it.barcode);info(it);
   }
 }
 function totals(){
@@ -168,7 +179,7 @@ function totals(){
 }
 function drawBill(){
   $('blist').innerHTML=bill.length?bill.map((r,i)=>`<div class="bl"><div class="kv"><b>${esc(r.n)}</b><b>${fm(r.r*r.q)}</b></div><div class="kv"><small style="color:var(--mu)">${fm(r.r)}${r.u==='kg'?'/kg':''} x ${qtxt(r)}</small><div class="qc">${r.loose?`<button class="g" data-a="e" data-i="${i}" style="color:var(--ac)">Matra badlo</button>`:`<button data-a="m" data-i="${i}">−</button><b>${r.q}</b><button data-a="p" data-i="${i}">+</button>`}<button class="g" data-a="x" data-i="${i}" style="color:var(--rd)">✕</button></div></div></div>`).join(''):'<p style="color:var(--mu);text-align:center">Bill khali hai. Scan karo ya naam se khojo.</p>';
-  const t=totals();$('bsub').textContent=fm(t.sub);$('btot').textContent=fm(t.tot);
+  const t=totals();$('bsub').textContent=fm(t.sub);$('btot').textContent=fm(t.tot);bump($('btot'));
 }
 $('blist').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -209,15 +220,18 @@ function watchToday(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&auth.currentUser)watchToday()});
 
 function billText(b){
-  return ['*SS KIRANA SOLUTION*','Bill: '+b.no+'  '+b.date+' '+b.time,'------------------',
-    ...b.items.map(i=>`${i.n}\n  ${R(i.r)} x ${qtxt(i)} = ${fm(i.a)}`),'------------------',
-    'Jod: '+fm(b.sub),...(b.disc?['Chhoot: -'+fm(b.disc)]:[]),'*Kul: '+fm(b.total)+'*','Payment: '+b.pay,'Dhanyavad! Phir padhariye'].join('\n');
+  const L='━━━━━━━━━━━━━━━';
+  return ['🛒 *SS KIRANA SOLUTION*',L,'🧾 Bill: *'+b.no+'*','📅 '+fdate(b.date)+'  ⏰ '+ftime(b.time),L,
+    ...b.items.map((i,n)=>`${n+1}. *${i.n}*\n     ${qtxt(i)} × ₹${R(i.r)} = *${fm(i.a)}*`),L,
+    'Jod: '+fm(b.sub),...(b.disc?['🎁 Chhoot: -'+fm(b.disc)]:[]),'💰 *KUL: '+fm(b.total)+'*','💳 '+b.pay,L,'🙏 Dhanyavad! Phir padhariye'].join('\n');
 }
 function waSend(b,mob){window.open('https://wa.me/'+(mob?'91'+mob:'')+'?text='+encodeURIComponent(billText(b)),'_blank')}
 function prSend(b){
-  $('rcpt').innerHTML='<div style="text-align:center;font-weight:700">SS KIRANA SOLUTION</div><div>Bill: '+b.no+'<br>'+b.date+' '+b.time+'</div><hr>'+b.items.map(i=>'<div>'+esc(i.n)+'</div><div style="text-align:right">'+R(i.r)+' x '+qtxt(i)+' = '+fm(i.a)+'</div>').join('')+'<hr><div style="text-align:right">Jod '+fm(b.sub)+(b.disc?'<br>Chhoot -'+fm(b.disc):'')+'<br><b>Kul '+fm(b.total)+'</b><br>'+b.pay+'</div><div style="text-align:center;margin-top:6px">Dhanyavad!</div>';
+  const L=b.items.map((i,n)=>`<div><b>${n+1}. ${esc(i.n)}</b></div><div class="rc-r"><span>${qtxt(i)} x ${R(i.r)}</span><span>${R(i.a)}</span></div>`).join('');
+  $('rcpt').innerHTML=`<div class="rc-h">SS KIRANA SOLUTION</div><div class="rc-d"></div><div class="rc-r"><span>Bill ${b.no}</span><span>${fdate(b.date)}</span></div><div class="rc-r"><span>Samay ${ftime(b.time)}</span><span>${b.pay}</span></div><div class="rc-d"></div>${L}<div class="rc-d"></div><div class="rc-r"><span>Jod</span><span>${fm(b.sub)}</span></div>${b.disc?`<div class="rc-r"><span>Chhoot</span><span>-${fm(b.disc)}</span></div>`:''}<div class="rc-t"><span>KUL</span><span>${fm(b.total)}</span></div><div class="rc-s">${b.items.length} saman | Dhanyavad! Phir padhariye</div>`;
   document.body.dataset.p='r';setTimeout(()=>window.print(),100);
 }
+function showOk(no,tot,low){$('okt').textContent=fm(tot);$('oks').textContent='Bill '+no+' save ho gaya'+(low?' | '+low+' saman ka stock kam tha':'');$('okb').hidden=false;hv([18,40,18]);clearTimeout(showOk.h);showOk.h=setTimeout(()=>$('okb').hidden=true,1500)}
 function saveBill(act){
   if(!bill.length)return toast('Bill khali hai');
   const mob=$('cmob').value.replace(/\D/g,'');
@@ -234,7 +248,7 @@ function saveBill(act){
   if(act==='wa')waSend(b,mob);
   if(act==='pr')prSend(b);
   resetBill();
-  toast('Bill '+no+' save ho gaya'+(low?' | '+low+' saman ka stock kam tha':''));
+  showOk(no,t.tot,low);
 }
 $('bwa').onclick=()=>saveBill('wa');$('bpr').onclick=()=>saveBill('pr');$('bsv').onclick=()=>saveBill('');
 
@@ -250,7 +264,7 @@ async function loadCash(){
 function drawCash(a){
   shown=a.slice().sort((x,y)=>x.no<y.no?-1:1);
   const sum=k=>R(a.reduce((s,b)=>s+(!k||b.pay===k?b.total:0),0));
-  $('csum').innerHTML=`<div class="kv"><span>Kul bill</span><b>${a.length}</b></div><div class="kv"><span>Kul bikri</span><b>${fm(sum())}</b></div><div class="kv"><span>Cash</span><b>${fm(sum('Cash'))}</b></div><div class="kv"><span>UPI</span><b>${fm(sum('UPI'))}</b></div><div class="kv"><span>Kul chhoot</span><b>${fm(a.reduce((s,b)=>s+(b.disc||0),0))}</b></div>`;
+  $('csum').innerHTML=`<div class="stg"><div class="st main"><small>Kul bikri</small><b>${fm(sum())}</b></div><div class="st"><small>Cash</small><b>${fm(sum('Cash'))}</b></div><div class="st"><small>UPI</small><b>${fm(sum('UPI'))}</b></div><div class="st"><small>Bill</small><b>${a.length}</b></div><div class="st"><small>Chhoot</small><b>${fm(a.reduce((s,b)=>s+(b.disc||0),0))}</b></div></div>`;
   $('cbills').innerHTML=shown.map(b=>`<details class="bl"><summary>${b.no} | ${b.time} | <b>${fm(b.total)}</b> | ${b.pay}</summary>${b.items.map(i=>`<div style="font-size:14px;color:var(--mu)">${esc(i.n)}: ${qtxt(i)} = ${fm(i.a)}</div>`).join('')}${b.disc?'<div style="font-size:14px">Chhoot '+fm(b.disc)+'</div>':''}${b.mob?'<div style="font-size:14px">Mobile '+esc(b.mob)+'</div>':''}</details>`).join('')||'<p style="color:var(--mu);text-align:center">Is din koi bill nahi.</p>';
 }
 function dl(name,rows){
@@ -259,4 +273,14 @@ function dl(name,rows){
 }
 $('cvb').onclick=()=>{const rows=[['Bill','Date','Time','Saman','Jod','Chhoot','Kul','Payment','Mobile']];shown.forEach(b=>rows.push([b.no,b.date,b.time,b.items.map(i=>i.n+' '+qtxt(i)).join('; '),b.sub,b.disc,b.total,b.pay,b.mob]));dl('bills-'+$('cd').value+'.csv',rows)};
 $('cvi').onclick=()=>{const rows=[['Barcode','Naam','Prakar','Unit','MRP','Rate','Stock']];Object.values(items).forEach(i=>rows.push([i.barcode,i.name,i.type,i.unit,i.mrp,i.price,i.stock]));dl('saman-backup.csv',rows)};
+document.addEventListener('pointerdown',e=>{
+  if(e.target.closest('.it,summary'))hv(8);
+  const b=e.target.closest('button');if(!b)return;
+  hv(10);
+  const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height),s=document.createElement('span');
+  s.className='rp';s.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;
+  b.appendChild(s);setTimeout(()=>s.remove(),520);
+},{passive:true});
 drawBill();
+
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
