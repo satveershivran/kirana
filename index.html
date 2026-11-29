@@ -6,36 +6,7 @@
 <meta name="theme-color" content="#0b5d57">
 <title>SS KIRANA SOLUTION</title>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
-<style>
-:root{--bg:#f3f5f4;--card:#fff;--tx:#161a19;--mu:#5d6966;--ac:#0b5d57;--on:#fff;--tag:#ffd54a;--bd:#d9dfdc;--rd:#b3261e}
-@media(prefers-color-scheme:dark){:root{--bg:#101413;--card:#1a1f1e;--tx:#eef2f0;--mu:#9aa7a3;--ac:#35b5a8;--on:#06231f;--tag:#e6b92e;--bd:#2b3331;--rd:#ff8a80}}
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;font:16px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--tx)}
-header{position:sticky;top:0;z-index:5;background:var(--ac);color:var(--on);padding:12px 14px;display:flex;align-items:center;gap:10px}
-header h1{font-size:17px;margin:0;flex:1;letter-spacing:.3px}
-button{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:var(--ac);color:var(--on);font-weight:600}
-button.g{background:transparent;color:inherit;border:1px solid currentColor}
-header button{padding:8px 12px}
-input,select{width:100%;font:inherit;padding:11px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx)}
-label{display:block;font-size:13px;color:var(--mu);margin:12px 0 4px}
-main{padding:12px 12px 90px;max-width:640px;margin:auto}
-.row{display:flex;gap:8px}.row>*{flex:1}.row>button{flex:0 0 auto}
-.it{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:11px 13px;margin-top:8px;display:flex;justify-content:space-between;gap:10px;align-items:center}
-.it b{display:block}.it small{color:var(--mu)}
-.pr{background:var(--tag);color:#2b2200;padding:4px 10px;border-radius:6px 14px 14px 6px;font-weight:700;white-space:nowrap}
-.fab{position:fixed;right:16px;bottom:18px;box-shadow:0 4px 14px #0004;padding:14px 20px;border-radius:30px}
-.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;padding:14px 14px 40px}
-.sheet h2{margin:4px 0 0;font-size:19px}
-#login{max-width:360px;margin:12vh auto;padding:0 18px}
-#login h1{font-size:24px;margin:0 0 4px}.err{color:var(--rd);min-height:20px;font-size:14px}
-#scan{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}
-#scan video{flex:1;width:100%;object-fit:cover}
-#scan .box{position:absolute;left:10%;right:10%;top:30%;height:26%;border:3px solid var(--tag);border-radius:12px}
-#scx{position:absolute;bottom:30px;left:50%;transform:translateX(-50%)}
-#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:20px;z-index:99;font-size:14px}
-#lbl{position:absolute;left:-9999px;text-align:center;font-family:sans-serif}
-@media print{body *{visibility:hidden}#lbl,#lbl *{visibility:visible}#lbl{left:0;top:0}}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
@@ -50,10 +21,33 @@ main{padding:12px 12px 90px;max-width:640px;margin:auto}
 
 <div id="app" hidden>
   <header><h1>SS KIRANA SOLUTION</h1><button class="g" id="scBtn">Scan</button><button class="g" id="out">Logout</button></header>
-  <main>
+  <nav id="tabs"><button class="on" data-t="items">Saman</button><button data-t="bill">Billing</button><button data-t="cash">Cashbook</button></nav>
+  <main id="vItems">
     <input id="q" placeholder="Saman ka naam ya barcode khojo">
     <div id="cnt" style="color:var(--mu);font-size:13px;margin-top:8px"></div>
     <div id="list"></div>
+  </main>
+  <main id="vBill" hidden>
+    <button id="live" style="width:100%;padding:14px">Scan chalu karo</button>
+    <input id="bq" placeholder="Ya naam se khojo aur jodo" style="margin-top:8px">
+    <div id="bres"></div>
+    <div id="blist"></div>
+    <div class="bl">
+      <div class="kv"><span>Jod</span><b id="bsub">₹0</b></div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:16px;color:var(--tx)"><input type="checkbox" id="dcOn" style="width:auto"> Discount lagao</label>
+      <div class="row" id="dcBox" hidden><select id="dcT"><option value="p">% (percent)</option><option value="f">₹ (fix)</option></select><input id="dcV" type="number" inputmode="decimal" placeholder="Kitna"></div>
+      <div class="kv" style="margin-top:8px"><span>Kul</span><span class="tot" id="btot">₹0</span></div>
+      <div class="row"><div><label>Customer mobile (ho to)</label><input id="cmob" type="tel" inputmode="numeric" maxlength="10"></div><div><label>Payment</label><select id="pay"><option>Cash</option><option>UPI</option></select></div></div>
+      <div class="row" style="margin-top:12px"><button id="bwa">Save + WhatsApp</button><button id="bpr">Save + Print</button></div>
+      <button class="g" id="bsv" style="width:100%;margin-top:8px;color:var(--ac)">Sirf save</button>
+      <button class="g" id="bclr" style="width:100%;margin-top:8px;color:var(--rd)">Bill saaf karo</button>
+    </div>
+  </main>
+  <main id="vCash" hidden>
+    <input type="date" id="cd">
+    <div class="bl" id="csum"></div>
+    <div id="cbills"></div>
+    <div class="row" style="margin-top:14px"><button class="g" id="cvb" style="color:var(--ac)">Bills ka backup (CSV)</button><button class="g" id="cvi" style="color:var(--ac)">Saman ka backup (CSV)</button></div>
   </main>
   <button class="fab" id="add">+ Naya saman</button>
 </div>
@@ -72,134 +66,12 @@ main{padding:12px 12px 90px;max-width:640px;margin:auto}
   <div class="row" style="margin-top:10px"><button class="g" id="prt" style="color:var(--ac)">Barcode label print</button><button class="g" id="del" style="color:var(--rd)">Hatao</button></div>
 </div>
 
-<div id="scan" hidden><video id="vid" playsinline muted></video><div class="box"></div><button id="scx">Band karo</button></div>
+<div id="scan" hidden><video id="vid" playsinline muted></video><div class="box"></div><div id="sinfo" hidden></div><button id="scx">Band karo</button></div>
 <div id="lbl"><div id="lname" style="font-weight:700;font-size:14px"></div><svg id="lsvg"></svg><div id="lprice" style="font-size:14px"></div></div>
+<div class="modal" id="qm" hidden><div><b id="qt"></b><label>Kitni matra?</label><div class="row"><input id="qv" type="number" inputmode="decimal"><select id="qu" style="flex:0 0 90px"><option value="g">gm</option><option value="kg">kg</option></select></div><div class="row" style="margin-top:14px"><button id="qok">Jodo</button><button class="g" id="qno" style="color:var(--tx)">Raho</button></div></div></div>
+<div id="rcpt"></div>
 <div id="toast" hidden></div>
 
-<script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,deleteDoc,onSnapshot,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-
-const app=initializeApp({
-  apiKey:"AIzaSyDtbDMjyLSzK-ZgpYZCbqhHNMQNaRDyib8",
-  authDomain:"ss-kirana-solution.firebaseapp.com",
-  projectId:"ss-kirana-solution",
-  storageBucket:"ss-kirana-solution.firebasestorage.app",
-  messagingSenderId:"842790058671",
-  appId:"1:842790058671:web:ab929d6990f55b6bc4325a"
-});
-const auth=getAuth(app);
-const db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
-const $=id=>document.getElementById(id);
-let items={},unsub=null,editing=null;
-
-function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(t.h);t.h=setTimeout(()=>t.hidden=true,2500)}
-function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator();o.frequency.value=1000;o.connect(c.destination);o.start();setTimeout(()=>{o.stop();c.close()},120)}catch(e){}}
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-
-/* ---------- Login ---------- */
-onAuthStateChanged(auth,u=>{
-  $('login').hidden=!!u;$('app').hidden=!u;
-  if(unsub){unsub();unsub=null}
-  if(u){unsub=onSnapshot(collection(db,'items'),s=>{items={};s.forEach(d=>items[d.id]=d.data());render()},e=>toast('Data nahi aaya: '+e.code))}
-});
-$('lbtn').onclick=async()=>{
-  $('lerr').textContent='';
-  try{await signInWithEmailAndPassword(auth,$('em').value.trim(),$('pw').value)}
-  catch(e){$('lerr').textContent='Email ya password galat hai, ya internet nahi hai.'}
-};
-$('out').onclick=()=>signOut(auth);
-
-/* ---------- List ---------- */
-function render(){
-  const q=$('q').value.trim().toLowerCase();
-  const arr=Object.values(items).filter(i=>!q||i.name.toLowerCase().includes(q)||i.barcode.includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
-  $('cnt').textContent=Object.keys(items).length+' saman'+(q?' | '+arr.length+' mile':'');
-  $('list').innerHTML=arr.length?arr.map(i=>`<div class="it" data-b="${esc(i.barcode)}"><div><b>${esc(i.name)}</b><small>${esc(i.barcode)} | stock ${i.stock??0} ${i.unit==='kg'?'kg':'pcs'}${i.type==='loose'?' | loose':''}</small></div><span class="pr">₹${i.price}${i.unit==='kg'?'/kg':''}</span></div>`).join(''):'<p style="color:var(--mu);text-align:center;margin-top:40px">Abhi koi saman nahi hai. Neeche "Naya saman" dabao.</p>';
-}
-$('q').oninput=render;
-$('list').onclick=e=>{const r=e.target.closest('.it');if(r)openForm(r.dataset.b)};
-
-/* ---------- Form ---------- */
-function setUnitLabels(){
-  const u=$('ty').value.split('|')[1];
-  $('prl').textContent=u==='kg'?'Rate per kg (₹)':'Bechne ka rate (₹)';
-  $('stl').textContent=u==='kg'?'Stock (kg)':'Stock (piece)';
-}
-$('ty').onchange=setUnitLabels;
-function fill(i){
-  $('nm').value=i?i.name:'';$('mrp').value=i?.mrp??'';$('pr').value=i?.price??'';$('st').value=i?.stock??'';
-  $('ty').value=i?i.type+'|'+i.unit:'packed|pcs';setUnitLabels();
-  $('del').hidden=$('prt').hidden=!i;
-}
-function openForm(code){
-  const i=code?items[code]:null;editing=i?code:null;
-  $('sh').textContent=i?'Saman badlo':'Naya saman';
-  $('bc').value=code||'';fill(i);$('sheet').hidden=false;
-  if(code&&!i)toast('Naya barcode hai, saman ki jaankari bharo');
-}
-$('add').onclick=()=>openForm();
-$('close').onclick=()=>$('sheet').hidden=true;
-$('bc').onchange=()=>{const c=$('bc').value.trim();if(items[c]){editing=c;fill(items[c]);$('sh').textContent='Saman badlo';toast('Ye saman pehle se hai')}};
-$('bscan').onclick=()=>scan(c=>{$('bc').value=c;$('bc').onchange()});
-$('scBtn').onclick=()=>scan(c=>openForm(c));
-
-$('gen').onclick=async()=>{
-  if(!navigator.onLine){toast('Barcode banane ke liye internet chahiye');return}
-  try{
-    const ref=doc(db,'meta','counter');
-    const n=await runTransaction(db,async t=>{const s=await t.get(ref);const v=(s.exists()?s.data().n:0)+1;t.set(ref,{n:v});return v});
-    $('bc').value=String(2000000+n);toast('Barcode ban gaya: '+$('bc').value);
-  }catch(e){toast('Barcode nahi bana: '+e.code)}
-};
-
-$('save').onclick=()=>{
-  const bc=$('bc').value.trim(),nm=$('nm').value.trim(),pr=parseFloat($('pr').value);
-  if(!bc)return toast('Barcode daalo ya banao');
-  if(/[\/\s]/.test(bc))return toast('Barcode me space ya / nahi hona chahiye');
-  if(!nm)return toast('Saman ka naam likho');
-  if(!(pr>0))return toast('Bechne ka rate daalo');
-  const [type,unit]=$('ty').value.split('|');
-  const data={barcode:bc,name:nm,type,unit,mrp:parseFloat($('mrp').value)||0,price:pr,stock:parseFloat($('st').value)||0,updated:serverTimestamp()};
-  setDoc(doc(db,'items',bc),data,{merge:true}).catch(e=>toast('Save nahi hua: '+e.code));
-  $('sheet').hidden=true;toast('Save ho gaya');
-};
-$('del').onclick=()=>{
-  if(!editing||!confirm('Ye saman hata dein?'))return;
-  deleteDoc(doc(db,'items',editing)).catch(e=>toast('Nahi hata: '+e.code));
-  $('sheet').hidden=true;toast('Hata diya');
-};
-$('prt').onclick=()=>{
-  const bc=$('bc').value.trim();if(!bc)return;
-  $('lname').textContent=$('nm').value;
-  $('lprice').textContent='₹'+$('pr').value+($('ty').value.endsWith('kg')?' per kg':'');
-  try{JsBarcode('#lsvg',bc,{format:'CODE128',height:55,fontSize:14,margin:4})}catch(e){return toast('Label nahi bana')}
-  setTimeout(()=>window.print(),100);
-};
-
-/* ---------- Scanner ---------- */
-let stream,timer,zx;
-function stopScan(){clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(zx){try{zx.reset()}catch(e){}zx=null}$('scan').hidden=true}
-async function scan(cb){
-  let done=false;
-  const finish=c=>{if(done)return;done=true;stopScan();if(c){beep();cb(c)}};
-  $('scan').hidden=false;$('scx').onclick=()=>finish(null);
-  if('BarcodeDetector' in window){
-    try{
-      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
-      const v=$('vid');v.srcObject=stream;await v.play();
-      const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39']});
-      timer=setInterval(async()=>{try{const r=await det.detect(v);if(r.length)finish(r[0].rawValue)}catch(e){}},180);
-    }catch(e){finish(null);toast('Camera chalu nahi hua. Permission allow karo.')}
-  }else{
-    try{
-      await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
-      zx=new ZXing.BrowserMultiFormatReader();
-      zx.decodeFromVideoDevice(null,'vid',r=>{if(r)finish(r.getText())});
-    }catch(e){finish(null);toast('Scanner load nahi hua. Internet check karo.')}
-  }
-}
-</script>
+<script type="module" src="app.js"></script>
 </body>
 </html>
