@@ -1,4 +1,4 @@
-const V='ssk-v1';
+const V='ssk-v6';
 const SHELL=['./','index.html','style.css','app.js','manifest.json','icon-192.png','brand.png'];
 const OK=['www.gstatic.com','cdn.jsdelivr.net','fonts.googleapis.com','fonts.gstatic.com'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});

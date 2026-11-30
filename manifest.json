@@ -1,7 +1,7 @@
 {
-  "name": "SS KIRANA SOLUTION",
-  "short_name": "SS Kirana",
-  "description": "Kirana billing, stock aur cashbook",
+  "name": "SS RETAIL SOLUTION",
+  "short_name": "SS Retail",
+  "description": "Retail billing, stock and cashbook",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
