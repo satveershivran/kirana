@@ -30,7 +30,7 @@
 </section>
 
 <div id="app" hidden>
-  <header><div class="brand"><img class="hl" src="icon-192.png" alt=""><h1>SS RETAIL SOLUTION</h1></div><button class="g" id="scBtn">Scan</button><button class="g" id="out">Logout</button></header>
+  <header><div class="brand"><img class="hl" src="icon-192.png" alt=""><h1>SS RETAIL SOLUTION</h1></div><span id="net" hidden>Offline</span><span id="clk" hidden>Clock?</span><button class="g" id="scBtn">Scan</button><button class="g" id="out">Logout</button></header>
   <nav id="tabs"><button class="on" data-t="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg>Home</button><button data-t="items"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10"/></svg>Items</button><button data-t="bill"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6"/></svg>Billing</button><button data-t="cash"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3V4zM8 8h7M8 12h7"/></svg>Cashbook</button><button data-t="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button></nav>
   <main id="vHome">
     <div class="kv" style="margin:2px 4px 0"><b style="font-size:20px">Dashboard</b><small id="hDate" style="color:var(--mu);font-weight:700"></small></div>
@@ -46,6 +46,8 @@
       <button class="mt" data-go="cus"><span>👥</span><b>Customers</b><small>Credit ledger (udhaar)</small></button>
       <button class="mt" data-go="buy"><span>📥</span><b>Purchase</b><small>Suppliers and stock in</small></button>
       <button class="mt" data-go="rep"><span>📊</span><b>Reports</b><small>Sales, profit, GST, export</small></button>
+      <button class="mt" data-go="re"><span>🛒</span><b>Reorder list</b><small>Low stock, order on WhatsApp</small></button>
+      <button class="mt" data-go="au"><span>📋</span><b>Stock audit</b><small>Count and correct stock</small></button>
       <button class="mt" data-go="set"><span>⚙️</span><b>Settings</b><small>Shop, bill and preferences</small></button>
     </div>
   </main>
@@ -56,6 +58,20 @@
     <div id="rOut"></div>
     <div class="row noprint" style="margin-top:14px"><button class="g" id="rCsv" style="color:var(--ac)">Download CSV (Excel)</button><button class="g" id="rPdf" style="color:var(--ac)">Print / Save PDF</button></div>
   </main>
+  <main id="vRe" hidden>
+    <button class="g bk" data-go="more">← Back</button>
+    <div class="sh2">Items at or below the low-stock limit</div>
+    <label>Order from (supplier)</label><select id="reSup"></select>
+    <div id="reList"></div>
+    <button id="reWa" style="width:100%;margin-top:14px;padding:14px">Share order on WhatsApp</button>
+  </main>
+  <main id="vAu" hidden>
+    <button class="g bk" data-go="more">← Back</button>
+    <div class="row" style="margin-top:8px"><button id="auScan">Scan item</button><button class="g" id="auLow" style="color:var(--ac)">Add low-stock items</button></div>
+    <input id="auQ" placeholder="Or search an item to add" style="margin-top:10px"><div id="auRes"></div>
+    <div id="auList"></div>
+    <div class="bl sum"><div class="kv"><span>Value difference (at cost)</span><b id="auV">₹0</b></div><button id="auS" style="width:100%;margin-top:12px;padding:14px">Save stock count</button></div>
+  </main>
   <main id="vCus" hidden>
     <button class="g bk" data-go="more">← Back</button>
     <div class="row" style="margin-top:8px"><button id="newCus">+ New customer</button></div>
@@ -63,12 +79,17 @@
     <div id="cuTot"></div><div id="cuList"></div>
   </main>
   <main id="vItems" hidden>
-    <input id="q" placeholder="Search item name or barcode">
+    <div class="row"><button class="g" id="impBtn" style="font-size:13px;padding:9px 6px">Import CSV</button><button class="g" id="tplBtn" style="font-size:13px;padding:9px 6px">CSV template</button><button class="g" id="lblBtn" style="font-size:13px;padding:9px 6px">Print labels</button></div>
+    <input type="file" id="impFile" accept=".csv,text/csv" hidden>
+    <input id="q" placeholder="Search item name or barcode" style="margin-top:10px">
+    <div class="row" style="margin-top:8px"><select id="fl"><option value="">All items</option><option value="low">Low stock</option><option value="out">Out of stock</option><option value="exp">Expiring soon</option><option value="loose">Loose items</option></select><select id="fc"><option value="">All categories</option></select></div>
     <div id="cnt" style="color:var(--mu);font-size:13px;margin-top:8px"></div>
     <div id="list"></div>
   </main>
   <main id="vBill" hidden>
     <button id="live" class="hero"><svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2M4 12h16"/></svg>Start scanning</button>
+    <div id="qtiles" class="qt"></div>
+    <div class="bl" id="lastB" hidden></div>
     <input id="bq" placeholder="Or search by name to add" style="margin-top:8px">
     <div id="bres"></div>
     <div id="blist"></div>
@@ -76,8 +97,11 @@
       <div class="kv"><span>Subtotal</span><b id="bsub">₹0</b></div>
       <label style="display:flex;gap:8px;align-items:center;font-size:16px;color:var(--tx)"><input type="checkbox" id="dcOn" style="width:auto"> Apply discount</label>
       <div class="row" id="dcBox" hidden><select id="dcT"><option value="p">% (percent)</option><option value="f">₹ (fixed)</option></select><input id="dcV" type="number" inputmode="decimal" placeholder="Amount"></div>
+      <div class="kv" id="roRow" hidden><span>Round off</span><b id="bro"></b></div>
       <div class="kv big"><span>Total</span><span class="tot" id="btot">₹0</span></div>
-      <div class="row"><div><label>Customer mobile (optional)</label><input id="cmob" type="tel" inputmode="numeric" maxlength="10"></div><div><label>Payment</label><select id="pay"><option>Cash</option><option>UPI</option><option value="Credit">Credit (Udhaar)</option></select></div></div>
+      <div class="row"><div><label>Customer mobile (optional)</label><input id="cmob" type="tel" inputmode="numeric" maxlength="10"></div><div><label>Payment</label><select id="pay"><option>Cash</option><option>UPI</option><option value="Credit">Credit (Udhaar)</option><option value="Split">Split (Cash + UPI + Credit)</option></select></div></div>
+      <label>Customer name (optional)</label><input id="cnm" placeholder="Walk-in customer">
+      <div id="spBox" hidden><div class="row"><div><label>Cash (₹)</label><input id="spC" type="number" inputmode="decimal"></div><div><label>UPI (₹)</label><input id="spU" type="number" inputmode="decimal"></div></div><small id="spR" style="display:block;margin-top:6px;color:var(--mu);font-weight:700"></small></div>
       <div id="cuBox" hidden><label>Customer (credit bill)</label><div class="row"><select id="cuSel"></select><button class="g" id="cuNew" style="color:var(--ac)">+ New</button></div></div>
       <div class="uq" id="uq" hidden></div>
       <div class="row" style="margin-top:12px"><button id="bwa">Save + WhatsApp</button><button id="bpr">Save + Print</button></div>
@@ -123,6 +147,8 @@
       <label>Receipt paper width</label><select id="sPw"><option value="58mm">58 mm</option><option value="80mm">80 mm</option></select>
       <label class="chk" style="margin-top:14px"><input type="checkbox" id="sSnd"> Beep on scan</label>
       <label class="chk"><input type="checkbox" id="sVib"> Haptic vibration</label>
+      <label class="chk"><input type="checkbox" id="sRnd"> Round off bill total to the nearest rupee</label>
+      <label class="chk"><input type="checkbox" id="sSr"> Allow staff to change item rates</label>
     </div>
     <button id="sSave" style="width:100%;margin-top:14px;padding:14px">Save settings</button>
     <div class="sh2">Staff access</div>
@@ -140,6 +166,8 @@
       <button class="g" id="bkRes" style="width:100%;margin-top:10px;color:var(--rd)">Restore from backup file</button>
       <input type="file" id="bkFile" accept=".json" hidden>
     </div>
+    <div class="sh2">App lock (this phone only)</div>
+    <div class="bl"><button id="pinSet" style="width:100%">Set / change PIN</button><button class="g" id="pinOff" style="width:100%;margin-top:10px;color:var(--rd)">Remove PIN</button></div>
     <div class="sh2">Tools</div>
     <div class="bl">
       <button class="g" id="logBtn" style="width:100%">Open activity log</button>
@@ -163,6 +191,7 @@
   <div class="row"><div><label>Category</label><input id="ct" list="ctl" placeholder="e.g. Grocery"></div><div><label>GST %</label><select id="gs"><option>0</option><option>5</option><option>12</option><option>18</option><option>28</option></select></div></div>
   <datalist id="ctl"></datalist>
   <div class="row"><div><label>HSN code</label><input id="hs" inputmode="numeric"></div><div><label>Expiry date</label><input id="ex" type="date"></div></div>
+  <label class="chk"><input type="checkbox" id="fv"> Show as a quick-sell tile on the billing screen</label>
   <button id="save" style="width:100%;margin-top:18px;padding:14px">Save</button>
   <div class="row" style="margin-top:10px"><button class="g" id="prt" style="color:var(--ac)">Barcode label print</button><button class="g" id="del" style="color:var(--rd)">Delete</button></div>
 </div>
@@ -172,7 +201,8 @@
   <label>Supplier name</label><input id="spN">
   <label>Phone</label><input id="spP" type="tel" inputmode="numeric">
   <button id="spS" style="width:100%;margin-top:16px;padding:14px">Save supplier</button>
-  <div class="bl" id="spPay" hidden style="margin-top:18px"><div class="kv"><span>Amount due</span><b id="spD">₹0</b></div><label>Payment amount (₹)</label><input id="spA" type="number" inputmode="decimal"><button id="spR" style="width:100%;margin-top:10px">Record payment</button></div>
+  <button class="g" id="spDel" hidden style="width:100%;margin-top:10px;color:var(--rd)">Delete supplier</button>
+  <div class="bl" id="spPay" hidden style="margin-top:18px"><div class="kv"><span>Amount due</span><b id="spD">₹0</b></div><label>Payment amount (₹)</label><input id="spA" type="number" inputmode="decimal"><label>Paid by</label><select id="spM"><option>Cash</option><option>UPI</option></select><button id="spR" style="width:100%;margin-top:10px">Record payment</button><button class="g" id="spSt" style="width:100%;margin-top:8px;color:var(--ac)">Statement</button></div>
 </div>
 
 <div class="sheet" id="buySheet" hidden>
@@ -185,6 +215,7 @@
   <div class="bl sum">
     <div class="kv"><span>Total</span><span class="tot" id="byT">₹0</span></div>
     <label>Amount paid now (leave blank = fully paid)</label><input id="byP" type="number" inputmode="decimal">
+    <label>Paid by</label><select id="byM"><option>Cash</option><option>UPI</option></select>
     <div class="kv"><span>Due to supplier</span><b id="byDue">₹0</b></div>
     <button id="byS" style="width:100%;margin-top:14px;padding:14px">Save purchase</button>
   </div>
@@ -193,8 +224,10 @@
 <div class="sheet" id="cuSheet" hidden>
   <div class="row" style="align-items:center"><h2 id="cuH">New customer</h2><button class="g" id="cuX" style="color:var(--tx)">Close</button></div>
   <label>Name</label><input id="cuN"><label>Mobile</label><input id="cuP" type="tel" inputmode="numeric" maxlength="10">
+  <label>Credit limit (₹, 0 = no limit)</label><input id="cuL" type="number" inputmode="decimal">
   <button id="cuS" style="width:100%;margin-top:16px;padding:14px">Save customer</button>
-  <div class="bl" id="cuPay" hidden style="margin-top:18px"><div class="kv"><span>Pending balance</span><b id="cuD">₹0</b></div><label>Payment received (₹)</label><input id="cuA" type="number" inputmode="decimal"><label>Received in</label><select id="cuM"><option>Cash</option><option>UPI</option></select><div class="row" style="margin-top:10px"><button id="cuR">Record payment</button><button class="g" id="cuW" style="color:var(--ac)">WhatsApp reminder</button></div></div>
+  <button class="g" id="cuDel" hidden style="width:100%;margin-top:10px;color:var(--rd)">Delete customer</button>
+  <div class="bl" id="cuPay" hidden style="margin-top:18px"><div class="kv"><span>Pending balance</span><b id="cuD">₹0</b></div><label>Payment received (₹)</label><input id="cuA" type="number" inputmode="decimal"><label>Received in</label><select id="cuM"><option>Cash</option><option>UPI</option></select><div class="row" style="margin-top:10px"><button id="cuR">Record payment</button><button class="g" id="cuW" style="color:var(--ac)">WhatsApp reminder</button><button class="g" id="cuSt" style="color:var(--ac)">Statement</button></div></div>
 </div>
 
 <div class="sheet" id="txSheet" hidden>
@@ -218,17 +251,34 @@
   <div id="hdList"></div>
 </div>
 
+<div class="sheet" id="lblSheet" hidden>
+  <div class="row" style="align-items:center"><h2>Print labels</h2><button class="g" id="lbX" style="color:var(--tx)">Close</button></div>
+  <label class="chk"><input type="checkbox" id="lbLoose" checked> Show only loose / own-barcode items</label>
+  <input id="lbQ" placeholder="Search" style="margin-top:10px"><div id="lbList"></div>
+  <button id="lbP" style="width:100%;margin-top:14px;padding:14px">Print labels</button>
+</div>
+
+<div class="sheet" id="stSheet" hidden>
+  <div class="row" style="align-items:center"><h2 id="stH">Statement</h2><button class="g" id="stX" style="color:var(--tx)">Close</button></div>
+  <div id="stBody"></div>
+  <div class="row" style="margin-top:14px"><button id="stW">WhatsApp</button><button class="g" id="stP" style="color:var(--ac)">Print / PDF</button></div>
+</div>
+
 <div class="sheet" id="logSheet" hidden>
   <div class="row" style="align-items:center"><h2>Activity log</h2><button class="g" id="logX" style="color:var(--tx)">Close</button></div>
   <div id="logList"></div>
   <button class="g" id="logClr" style="width:100%;margin-top:16px;color:var(--rd)">Delete logs older than 90 days</button>
 </div>
 
-<div id="scan" hidden><video id="vid" playsinline muted></video><div class="box"></div><div id="sinfo" hidden></div><button id="scx">Close</button></div>
+<div id="scan" hidden><video id="vid" playsinline muted></video><div class="box"></div><div id="sinfo" hidden></div><button id="tch" hidden>Torch</button><button id="scx">Close</button></div>
 <div id="lbl"><div id="lname" style="font-weight:700;font-size:14px"></div><svg id="lsvg"></svg><div id="lprice" style="font-size:14px"></div></div>
 <div class="modal" id="qm" hidden><div><b id="qt"></b><label>Quantity?</label><div class="row"><input id="qv" type="number" inputmode="decimal"><select id="qu" style="flex:0 0 90px"><option value="g">gm</option><option value="kg">kg</option></select></div><div class="row" style="margin-top:14px"><button id="qok">Add</button><button class="g" id="qno" style="color:var(--tx)">Cancel</button></div></div></div>
 <div id="rcpt"></div>
+<div id="lsheet"></div>
+<div id="pa"></div>
 <div id="okb" hidden><div class="okc"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M14 27l8 8 16-17"/></svg><b id="okt"></b><small id="oks"></small></div></div>
+<div id="lock" hidden><img class="ll" src="icon-192.png" alt=""><h2 style="color:#fff;margin:0 0 4px">Enter PIN</h2><div id="dots"></div><div id="pad"></div><button class="g" id="lkOut" style="color:#a9cdc7;margin-top:20px">Forgot PIN? Sign out</button></div>
+<div class="modal" id="exitM" hidden><div><b style="font-size:19px">Do you want to exit?</b><small id="exTx" style="display:block;color:var(--mu);margin-top:6px"></small><div class="row" style="margin-top:18px"><button class="g" id="exStay" style="color:var(--tx)">Stay</button><button id="exGo">Exit</button></div></div></div>
 <div id="toast" hidden></div>
 
 <script type="module" src="app.js"></script>
