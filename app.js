@@ -2,6 +2,7 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,sendPasswordResetEmail,createUserWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,deleteDoc,onSnapshot,runTransaction,serverTimestamp,query,where,getDocs,writeBatch,increment,orderBy,limit,getDoc,Timestamp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
+import {trMsg,setLang,getLang,initLang} from './lang.js';
 const OWNER='satveershivran@gmail.com';
 const FB={
   apiKey:"AIzaSyDtbDMjyLSzK-ZgpYZCbqhHNMQNaRDyib8",
@@ -15,17 +16,18 @@ const app=initializeApp(FB);
 const auth=getAuth(app);
 const db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 const $=id=>document.getElementById(id);
-let cfg={shop:'SS RETAIL SOLUTION',addr:'',ph:'',upi:'',foot:'Thank you, visit again!',low:5,pw:'58mm',snd:true,vib:true,gst:false,gstin:'',expd:30,rnd:false,srate:false},cfgUnsub=null;
+let cfg={shop:'SS RETAIL SOLUTION',addr:'',ph:'',upi:'',foot:'Thank you, visit again!',low:5,pw:'58mm',snd:true,vib:true,gst:false,gstin:'',expd:30,rnd:false,srate:false,owner:''},cfgUnsub=null;
 const applyCfg=()=>{document.documentElement.style.setProperty('--pw',cfg.pw||'58mm');drawUq()};
 const hv=p=>{try{cfg.vib&&navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 let items={},unsub=null,editing=null,pend=null,paused=false,sups={},purchases=[],buy=[],supUnsub=null,buyUnsub=null,supEd=null,custs={},cuUnsub=null,cuEd=null,cuBill=false,pendCu=null,retB=null,weekB=[],lastHome=0,role='owner',stUnsub=null,staffMap={},secApp=null,repData=null,holds=(()=>{try{return JSON.parse(localStorage.getItem('holds')||'[]')}catch(e){return[]}})();
 
-function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(t.h);t.h=setTimeout(()=>t.hidden=true,3200)}
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;t.className=/(could not|cannot|must|wrong|not found|failed|invalid|enter |select |choose |only |already|no access|offline|did not|mismatch)/i.test(m)?'er':'ok';clearTimeout(t.h);t.h=setTimeout(()=>t.hidden=true,3200)}
 function beep(){hv(25);if(!cfg.snd)return;try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator();o.frequency.value=1000;o.connect(c.destination);o.start();setTimeout(()=>{o.stop();c.close()},120)}catch(e){}}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ---------- Login ---------- */
 onAuthStateChanged(auth,async u=>{
+  hideSplash();
   $('login').hidden=!!u;$('app').hidden=!u;
   if(unsub){unsub();unsub=null}
   if(tdUnsub){tdUnsub();tdUnsub=null;tdDate=''}
@@ -35,7 +37,7 @@ onAuthStateChanged(auth,async u=>{
   if(stUnsub){stUnsub();stUnsub=null}
   if(u){
     const em=(u.email||'').toLowerCase();role=em===OWNER?'owner':'none';
-    if(role==='none'){try{const sd=await getDoc(doc(db,'staff',em));if(sd.exists()&&sd.data().active)role='staff'}catch(e){}}
+    if(role==='none'){try{const sd=await getDoc(doc(db,'staff',em));if(sd.exists()&&sd.data().active){role='staff';myName=sd.data().name||''}}catch(e){}}
     if(role==='none'){$('app').hidden=true;$('login').hidden=false;$('lerr').textContent='No access. Ask the owner to add you as staff.';signOut(auth);return}
     document.body.classList.toggle('staff',role==='staff');
     if(role==='owner')stUnsub=onSnapshot(collection(db,'staff'),x=>{staffMap={};x.forEach(d=>staffMap[d.id]=d.data());drawStaff()});
@@ -87,7 +89,7 @@ function fill(i){
 function openForm(code){
   const i=code?items[code]:null;editing=i?code:null;
   $('sh').textContent=i?'Edit item':'New item';
-  $('bc').value=code||'';fill(i);$('bc').readOnly=!!i;$('sheet').hidden=false;
+  $('bc').value=code||'';fill(i);$('bc').readOnly=!!i;$('gen').hidden=$('bscan').hidden=!!i;$('sheet').hidden=false;
   if(code&&!i)toast('New barcode. Fill in the item details.');
 }
 $('add').onclick=()=>openForm();
@@ -173,7 +175,7 @@ function showTab(t){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt));
   const cur=$('v'+t[0].toUpperCase()+t.slice(1));cur.classList.remove('in');void cur.offsetWidth;cur.classList.add('in');
   $('add').hidden=t!=='items';
-  if(t==='cash')loadCash();
+  if(t==='cash'){const td=ymd(nowS());if(cdAuto!==td){$('cd').value=td;cdAuto=td}loadCash()}
   if(t==='set')fillSet();
   if(t==='home')drawHome();
   if(t==='cus')drawCus();
@@ -271,7 +273,7 @@ function drawUq(){
   const p=$('pay').value,tot=totals().tot,sp=p==='Split'?splitAmts():null,amt=p==='UPI'?tot:sp?sp.upi:0;
   const on=cfg.upi&&bill.length&&amt>0;$('uq').hidden=!on;
   if(on)$('uq').innerHTML=qrSvg(upiUrl(amt))+`<div><b>${fm(amt)}</b><small>Scan to pay</small><small>${esc(cfg.upi)}</small></div>`;
-  if(sp)$('spR').textContent='Credit / balance: '+fm(sp.credit);
+  if(sp)$('spRest').textContent='Credit / balance: '+fm(sp.credit);
 }
 function billText(b){
   const L='━━━━━━━━━━━━━━━';
@@ -281,7 +283,7 @@ function billText(b){
     'Subtotal: '+fm(b.sub),...(b.disc?['🎁 Discount: -'+fm(b.disc)]:[]),...(b.gst?['Taxable value: '+fm(b.taxable),'CGST: '+fm(b.cgst),'SGST: '+fm(b.sgst)]:[]),...(b.ro?['Round off: '+(b.ro>0?'+':'-')+fm(Math.abs(b.ro))]:[]),'💰 *TOTAL: '+fm(b.total)+'*',
     '💳 '+(b.pay==='Split'?payTxt(b):b.pay==='Credit'?'On credit (pay later)':'Paid by '+b.pay)+(b.pay==='UPI'&&cfg.upi?' ('+cfg.upi+')':''),L,'🙏 '+(cfg.foot||'Thank you, visit again!')].join('\n');
 }
-function waSend(b,mob){window.open('https://wa.me/'+(mob?'91'+mob:'')+'?text='+encodeURIComponent(billText(b)),'_blank')}
+function waSend(b,mob){window.open('https://wa.me/'+(mob?'91'+mob:'')+'?text='+encodeURIComponent(trMsg(billText(b))),'_blank')}
 function prSend(b){
   const L=b.items.map((i,n)=>`<div><b>${n+1}. ${esc(i.n)}</b></div><div class="rc-r"><span>${qtxt(i)} x ${R(i.r)}</span><span>${R(i.a)}</span></div>`).join('');
   $('rcpt').innerHTML=`<div class="rc-h">${esc(cfg.shop)}</div>${cfg.addr?`<div class="rc-s">${esc(cfg.addr)}</div>`:''}${cfg.ph?`<div class="rc-s">Ph: ${esc(cfg.ph)}</div>`:''}${b.gst?`<div class="rc-s">GSTIN: ${esc(b.gstin||'-')}</div><div class="rc-s"><b>TAX INVOICE</b></div>`:''}<div class="rc-d"></div><div class="rc-r"><span>Bill ${b.no}</span><span>${fdate(b.date)}</span></div><div class="rc-r"><span>Time ${ftime(b.time)}</span><span>${b.pay}</span></div>${b.cname?`<div class="rc-r"><span>Customer</span><span>${esc(b.cname)}</span></div>`:''}<div class="rc-d"></div>${L}<div class="rc-d"></div><div class="rc-r"><span>Subtotal</span><span>${fm(b.sub)}</span></div>${b.disc?`<div class="rc-r"><span>Discount</span><span>-${fm(b.disc)}</span></div>`:''}${b.gst?`<div class="rc-r"><span>Taxable</span><span>${fm(b.taxable)}</span></div><div class="rc-r"><span>CGST</span><span>${fm(b.cgst)}</span></div><div class="rc-r"><span>SGST</span><span>${fm(b.sgst)}</span></div>`:''}${b.ro?`<div class="rc-r"><span>Round off</span><span>${b.ro>0?'+':'-'}${fm(Math.abs(b.ro))}</span></div>`:''}<div class="rc-t"><span>TOTAL</span><span>${fm(b.total)}</span></div>${cfg.upi?rcQ(b):''}${b.pay==='Split'?`<div class="rc-s">${payTxt(b)}</div>`:''}<div class="rc-s">${b.items.length} item(s) | ${esc(cfg.foot||'Thank you, visit again!')}</div>`;
@@ -509,12 +511,13 @@ drawHeld();
 
 /* ---------- Dashboard ---------- */
 async function drawHome(){
+  drawOb();
   const ok=todayBills.filter(b=>!b.cancelled),net=b=>b.total-(b.retAmt||0);
   const sales=R(ok.reduce((s,b)=>s+net(b),0)),pf=R(ok.reduce((s,b)=>s+(b.profit||0),0));
   const rec=R(Object.values(custs).reduce((s,c)=>s+(c.due>0?c.due:0),0)),pay=R(Object.values(sups).reduce((s,c)=>s+(c.due>0?c.due:0),0));
   const low=Object.values(items).filter(i=>(i.stock??0)<=cfg.low).sort((a,b)=>(a.stock??0)-(b.stock??0));
-  $('hDate').textContent=fdate(ymd(new Date()));
-  $('hStats').innerHTML=`<div class="stg"><div class="st main"><small>Today's sales</small><b>${fm(sales)}</b></div><div class="st"><small>Profit</small><b>${fm(pf)}</b></div><div class="st"><small>Bills</small><b>${ok.length}</b></div><div class="st"><small>To receive</small><b>${fm(rec)}</b></div><div class="st"><small>To pay</small><b>${fm(pay)}</b></div><div class="st"><small>Items</small><b>${Object.keys(items).length}</b></div><div class="st"><small>Low stock</small><b>${low.length}</b></div></div>`;
+  $('hQ').innerHTML=`<div><small>Today's sales</small><b>${fm(sales)}</b></div><div><small>Bills</small><b>${ok.length}</b></div><div><small>Profit</small><b>${fm(pf)}</b></div>`;
+  $('hStats').innerHTML=`<div class="stg"><div class="st"><small>Profit</small><b>${fm(pf)}</b></div><div class="st"><small>Bills</small><b>${ok.length}</b></div><div class="st"><small>To receive</small><b>${fm(rec)}</b></div><div class="st"><small>To pay</small><b>${fm(pay)}</b></div><div class="st"><small>Items</small><b>${Object.keys(items).length}</b></div><div class="st"><small>Low stock</small><b>${low.length}</b></div></div>`;
   const tp={};ok.forEach(b=>b.items.forEach(i=>{const t=tp[i.n]||(tp[i.n]={q:0,a:0,u:i.u});t.q+=i.q-(i.rq||0);t.a+=i.a}));
   $('hTop').innerHTML=Object.entries(tp).sort((a,b)=>b[1].a-a[1].a).slice(0,5).map(([n,t])=>`<div class="it"><div class="mid"><b>${esc(n)}</b><small>${qtxt({u:t.u,q:t.q})}</small></div><b>${fm(t.a)}</b></div>`).join('')||'<p class="empty" style="margin-top:10px">No sales yet today.</p>';
   const ed=cfg.expd||30,ex=Object.values(items).filter(i=>i.exp).map(i=>({i,d:dLeft(i.exp)})).filter(x=>x.d<=ed).sort((a,b)=>a.d-b.d);
@@ -861,7 +864,7 @@ $('stW').onclick=()=>{
   const t=['*'+cfg.shop+'*','Statement: '+c.p.name,'------------------',...c.rows.map(x=>`${fdate(x.d)} | ${x.tx} | ${x.dr?'+'+fm(x.dr):'-'+fm(x.cr)} | Bal ${fm(x.bal)}`),'------------------','*Balance: '+fm(c.p.due||0)+'*'].join('\n');
   window.open('https://wa.me/'+(c.p.phone?'91'+c.p.phone.replace(/\D/g,'').slice(-10):'')+'?text='+encodeURIComponent(t),'_blank');
 };
-$('stP').onclick=()=>{
+$('stPr').onclick=()=>{
   const c=stCur;if(!c)return;
   $('pa').innerHTML=`<h2>${esc(cfg.shop)}</h2><p>Statement: <b>${esc(c.p.name)}</b> | ${fdate(ymd(new Date()))}</p><table class="pt"><tr><th>Date</th><th>Details</th><th>Charged</th><th>Paid</th><th>Balance</th></tr>${c.rows.map(x=>`<tr><td>${fdate(x.d)}</td><td>${esc(x.tx)}</td><td>${x.dr?fm(x.dr):''}</td><td>${x.cr?fm(x.cr):''}</td><td>${fm(x.bal)}</td></tr>`).join('')}</table><h3>Balance: ${fm(c.p.due||0)}</h3>`;
   setPage('size:A4;margin:10mm');document.body.dataset.p='t';setTimeout(()=>window.print(),100);
@@ -990,17 +993,70 @@ async function autoClean(){
   }catch(e){}
 }
 
+/* ---------- Language, getting started, sample items ---------- */
+$('sLang').onchange=()=>setLang($('sLang').value);
+$('lgT').onclick=()=>setLang(getLang()==='hi'?'en':'hi');
+function drawOb(){
+  if(role!=='owner'||lsGet('obHide')){$('ob').innerHTML='';return}
+  const n=Object.keys(items).length,st=[
+    ['Add your shop details',!!(cfg.addr||cfg.ph),'set'],
+    ['Add your items (scan, or import a CSV)',n>0,'items'],
+    ['Make your first bill',!!(lastBill||todayBills.length),'bill'],
+    ['Download your first backup',!!lsGet('lastBackup'),'set']];
+  const dn=st.filter(x=>x[1]).length;
+  if(dn===st.length){try{localStorage.setItem('obHide','1')}catch(e){}$('ob').innerHTML='';return}
+  $('ob').innerHTML=`<div class="bl ob"><div class="kv"><b>Get started</b><small>${dn} of ${st.length} done</small></div><div class="bar"><i style="width:${dn/st.length*100}%"></i></div>${st.map(x=>`<div class="obs${x[1]?' ok':''}" data-go="${x[2]}"><span>${x[1]?'✓':'○'}</span>${x[0]}</div>`).join('')}${n?'':'<button class="g" id="demoB" style="width:100%;margin-top:10px;color:var(--ac)">Try with sample items</button>'}<button class="g" id="obX" style="width:100%;margin-top:8px;color:var(--mu)">Hide this</button></div>`;
+}
+$('ob').onclick=e=>{
+  if(e.target.id==='demoB')loadDemo();
+  if(e.target.id==='obX'){try{localStorage.setItem('obHide','1')}catch(er){}drawOb()}
+};
+const DEMO=[['1000000000011','Tata Salt 1kg','packed','pcs',28,26,22,50,'Grocery',5],['1000000000028','Aashirvaad Atta 5kg','packed','pcs',290,275,250,20,'Grocery',5],['1000000000035','Parle-G Biscuit','packed','pcs',10,10,8.5,100,'Snacks',18],['1000000000042','Maggi Noodles','packed','pcs',14,14,12,80,'Snacks',18],['1000000000059','Sugar','loose','kg',0,44,40,30,'Grocery',0],['1000000000066','Rice','loose','kg',0,60,52,40,'Grocery',0],['1000000000073','Potato','loose','kg',0,30,22,25,'Vegetables',0],['1000000000080','Onion','loose','kg',0,35,26,25,'Vegetables',0]];
+function loadDemo(){
+  if(!confirm('Add 8 sample items so you can try the app? You can remove them later in Settings.'))return;
+  const bt=writeBatch(db);
+  DEMO.forEach(([barcode,name,type,unit,mrp,price,cost,stock,cat,gst])=>bt.set(doc(db,'items',barcode),{barcode,name,type,unit,mrp,price,cost,stock,cat,gst,hsn:'',exp:'',fav:type==='loose',demo:true,updated:serverTimestamp()}));
+  bt.commit().catch(e=>toast('Could not save: '+e.code));toast('Sample items added');
+}
+$('demoX').onclick=()=>{
+  const dm=Object.values(items).filter(i=>i.demo);if(!dm.length)return toast('No sample items found');
+  if(!confirm('Remove '+dm.length+' sample items?'))return;
+  const bt=writeBatch(db);dm.forEach(i=>bt.delete(doc(db,'items',i.barcode)));
+  bt.commit().catch(e=>toast('Could not delete: '+e.code));toast('Sample items removed');
+};
+initLang();
+
+/* ---------- Welcome, live clock, polish ---------- */
+let myName='',cdAuto='';
+const cap=v=>v?v[0].toUpperCase()+v.slice(1):'';
+const dispName=()=>cap(cfg.owner||(role==='owner'?'Satveer':myName)||((auth.currentUser&&auth.currentUser.email||'').split(/[._\d@]/)[0]));
+function tickClock(){
+  const d=nowS(),loc=getLang()==='hi'?'hi-IN':'en-IN',nm=dispName(),h=d.getHours();
+  const tm=d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',second:'2-digit'}).toUpperCase();
+  const set=(id,v)=>{const e=$(id);if(e&&e.dataset.v!==v){e.dataset.v=v;e.textContent=v}};
+  set('hsub',(nm?nm+' · ':'')+d.toLocaleDateString(loc,{weekday:'short',day:'numeric',month:'short'})+' · '+tm);
+  set('hClock',tm);set('hDay',d.toLocaleDateString(loc,{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+  set('hName',nm?nm+' 👋':'👋');set('hGreet',h<12?'Good morning':h<17?'Good afternoon':'Good evening');
+}
+setInterval(tickClock,1000);tickClock();
+function hideSplash(){const sp=$('splash');if(!sp||sp.dataset.d)return;sp.dataset.d=1;setTimeout(()=>{sp.classList.add('out');setTimeout(()=>sp.hidden=true,500)},650)}
+setTimeout(hideSplash,5000);
+$('okb').onclick=()=>$('okb').hidden=true;
+const isF=el=>/^(INPUT|SELECT|TEXTAREA)$/.test(el&&el.tagName||'');
+addEventListener('focusin',e=>{if(isF(e.target))document.body.classList.add('kb')});
+addEventListener('focusout',()=>setTimeout(()=>{if(!isF(document.activeElement))document.body.classList.remove('kb')},120));
+
 /* ---------- Settings ---------- */
 function fillSet(){
-  $('sShop').value=cfg.shop||'';$('sAddr').value=cfg.addr||'';$('sPh').value=cfg.ph||'';$('sUpi').value=cfg.upi||'';$('sFoot').value=cfg.foot||'';
-  $('sLow').value=cfg.low;$('sGst').checked=!!cfg.gst;$('sRnd').checked=!!cfg.rnd;$('sSr').checked=!!cfg.srate;$('sGstin').value=cfg.gstin||'';$('sExp').value=cfg.expd??30;bkInfo();$('sPw').value=cfg.pw||'58mm';$('sSnd').checked=!!cfg.snd;$('sVib').checked=!!cfg.vib;
+  $('sShop').value=cfg.shop||'';$('sOwn').value=cfg.owner||'';$('sAddr').value=cfg.addr||'';$('sPh').value=cfg.ph||'';$('sUpi').value=cfg.upi||'';$('sFoot').value=cfg.foot||'';
+  $('sLow').value=cfg.low;$('sGst').checked=!!cfg.gst;$('sRnd').checked=!!cfg.rnd;$('sSr').checked=!!cfg.srate;$('sGstin').value=cfg.gstin||'';$('sExp').value=cfg.expd??30;$('sLang').value=getLang();bkInfo();$('sPw').value=cfg.pw||'58mm';$('sSnd').checked=!!cfg.snd;$('sVib').checked=!!cfg.vib;
 }
 $('sSave').onclick=()=>{
   const up=$('sUpi').value.trim();
   if(up&&!/^[\w.\-]{2,}@[\w.\-]{2,}$/.test(up))return toast('Enter a valid UPI ID, like name@bank');
   const gs=$('sGstin').value.trim().toUpperCase();
   if($('sGst').checked&&gs&&!/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/.test(gs))return toast('Enter a valid 15-character GSTIN');
-  const d={rnd:$('sRnd').checked,srate:$('sSr').checked,gst:$('sGst').checked,gstin:gs,expd:Math.max(1,parseInt($('sExp').value)||30),shop:$('sShop').value.trim()||'SS RETAIL SOLUTION',addr:$('sAddr').value.trim(),ph:$('sPh').value.trim(),upi:$('sUpi').value.trim(),foot:$('sFoot').value.trim(),low:Math.max(0,parseInt($('sLow').value)||0),pw:$('sPw').value,snd:$('sSnd').checked,vib:$('sVib').checked};
+  const d={owner:$('sOwn').value.trim(),rnd:$('sRnd').checked,srate:$('sSr').checked,gst:$('sGst').checked,gstin:gs,expd:Math.max(1,parseInt($('sExp').value)||30),shop:$('sShop').value.trim()||'SS RETAIL SOLUTION',addr:$('sAddr').value.trim(),ph:$('sPh').value.trim(),upi:$('sUpi').value.trim(),foot:$('sFoot').value.trim(),low:Math.max(0,parseInt($('sLow').value)||0),pw:$('sPw').value,snd:$('sSnd').checked,vib:$('sVib').checked};
   setDoc(doc(db,'meta','settings'),d,{merge:true}).catch(e=>toast('Could not save: '+e.code));
   cfg={...cfg,...d};applyCfg();render();log('Settings','Settings updated');toast('Settings saved');
 };

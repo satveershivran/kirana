@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#083b36">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="favicon.png">
@@ -10,32 +10,41 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Retail">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>SS RETAIL SOLUTION</title>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Noto+Sans+Devanagari:wght@500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="splash"><img src="icon-192.png" alt=""><b>SS RETAIL SOLUTION</b><small>Your Vision, Our Innovation.</small><i class="spin"></i></div>
 
 <section id="login" hidden>
   <img class="ll" src="icon-192.png" alt="SS RETAIL SOLUTION">
   <h1>SS RETAIL SOLUTION</h1>
+  <div class="chips"><span>Billing</span><span>Stock</span><span>Udhaar</span><span>Reports</span></div>
   <p class="lsub">Sign in with your email and password</p>
   <label>Email</label><input id="em" type="email" autocomplete="username">
   <label>Password</label><input id="pw" type="password" autocomplete="current-password">
   <p class="err" id="lerr"></p>
   <button id="lbtn" style="width:100%">Sign in</button>
+  <button class="g" id="lgT" style="width:100%;margin-top:10px;color:#a9cdc7;border-color:#a9cdc766">हिन्दी / English</button>
   <div class="bft dk"><img src="brand.png" alt="SS Developers"><div><b>SS Developers</b><small>Your Vision, Our Innovation.</small><a href="tel:8949031009">📞 8949031009</a></div></div>
 </section>
 
 <div id="app" hidden>
-  <header><div class="brand"><img class="hl" src="icon-192.png" alt=""><h1>SS RETAIL SOLUTION</h1></div><span id="net" hidden>Offline</span><span id="clk" hidden>Clock?</span><button class="g" id="scBtn">Scan</button><button class="g" id="out">Logout</button></header>
+  <header><div class="brand"><img class="hl" src="icon-192.png" alt=""><div class="bt"><h1>SS RETAIL SOLUTION</h1><small id="hsub"></small></div></div><span id="net" hidden>Offline</span><span id="clk" hidden>Clock?</span><button class="g" id="scBtn">Scan</button><button class="g" id="out">Logout</button></header>
   <nav id="tabs"><button class="on" data-t="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg>Home</button><button data-t="items"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10"/></svg>Items</button><button data-t="bill"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6"/></svg>Billing</button><button data-t="cash"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3V4zM8 8h7M8 12h7"/></svg>Cashbook</button><button data-t="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button></nav>
   <main id="vHome">
-    <div class="kv" style="margin:2px 4px 0"><b style="font-size:20px">Dashboard</b><small id="hDate" style="color:var(--mu);font-weight:700"></small></div>
+    <div class="hero2">
+      <div class="hl1"><small>Welcome back,</small><b id="hName"></b><small id="hGreet"></small></div>
+      <div class="hl2"><b id="hClock"></b><small id="hDay"></small></div>
+      <div class="hq" id="hQ"></div>
+    </div>
+    <div id="ob"></div>
     <div id="hBk"></div>
-    <div id="hStats"></div>
+    <div id="hStats"><div class="stg"><div class="st sk"></div><div class="st sk"></div><div class="st sk"></div><div class="st sk"></div></div></div>
     <div class="sh2">Last 7 days (sales)</div><div class="bl" id="hChart"></div>
     <div class="sh2">Top selling today</div><div id="hTop"></div>
     <div class="sh2">Expiring soon</div><div id="hExp"></div>
@@ -101,7 +110,7 @@
       <div class="kv big"><span>Total</span><span class="tot" id="btot">₹0</span></div>
       <div class="row"><div><label>Customer mobile (optional)</label><input id="cmob" type="tel" inputmode="numeric" maxlength="10"></div><div><label>Payment</label><select id="pay"><option>Cash</option><option>UPI</option><option value="Credit">Credit (Udhaar)</option><option value="Split">Split (Cash + UPI + Credit)</option></select></div></div>
       <label>Customer name (optional)</label><input id="cnm" placeholder="Walk-in customer">
-      <div id="spBox" hidden><div class="row"><div><label>Cash (₹)</label><input id="spC" type="number" inputmode="decimal"></div><div><label>UPI (₹)</label><input id="spU" type="number" inputmode="decimal"></div></div><small id="spR" style="display:block;margin-top:6px;color:var(--mu);font-weight:700"></small></div>
+      <div id="spBox" hidden><div class="row"><div><label>Cash (₹)</label><input id="spC" type="number" inputmode="decimal"></div><div><label>UPI (₹)</label><input id="spU" type="number" inputmode="decimal"></div></div><small id="spRest" style="display:block;margin-top:6px;color:var(--mu);font-weight:700"></small></div>
       <div id="cuBox" hidden><label>Customer (credit bill)</label><div class="row"><select id="cuSel"></select><button class="g" id="cuNew" style="color:var(--ac)">+ New</button></div></div>
       <div class="uq" id="uq" hidden></div>
       <div class="row" style="margin-top:12px"><button id="bwa">Save + WhatsApp</button><button id="bpr">Save + Print</button></div>
@@ -129,12 +138,15 @@
     <button class="g bk" data-go="more">← Back</button>
     <div class="sh2">Shop details (shown on bills)</div>
     <div class="bl">
+      <label>Your name (for the greeting)</label><input id="sOwn" placeholder="e.g. Satveer">
       <label>Shop name</label><input id="sShop" placeholder="SS RETAIL SOLUTION">
       <label>Address</label><input id="sAddr" placeholder="Shop address">
       <label>Phone</label><input id="sPh" type="tel" inputmode="numeric">
       <label>UPI ID (shown on UPI bills)</label><input id="sUpi" placeholder="name@bank" autocapitalize="off">
       <label>Bill footer message</label><input id="sFoot" placeholder="Thank you, visit again!">
     </div>
+    <div class="sh2">Language</div>
+    <div class="bl"><select id="sLang"><option value="en">English</option><option value="hi">हिन्दी (Hindi)</option></select></div>
     <div class="sh2">GST</div>
     <div class="bl">
       <label class="chk"><input type="checkbox" id="sGst"> Enable GST billing (selling prices include GST)</label>
@@ -172,6 +184,7 @@
     <div class="bl">
       <button class="g" id="logBtn" style="width:100%">Open activity log</button>
       <button class="g" id="pwBtn" style="width:100%;margin-top:10px">Send password reset email</button>
+      <button class="g" id="demoX" style="width:100%;margin-top:10px">Remove sample items</button>
     </div>
   </main>
   <button class="fab" id="add">+ New item</button>
@@ -261,7 +274,7 @@
 <div class="sheet" id="stSheet" hidden>
   <div class="row" style="align-items:center"><h2 id="stH">Statement</h2><button class="g" id="stX" style="color:var(--tx)">Close</button></div>
   <div id="stBody"></div>
-  <div class="row" style="margin-top:14px"><button id="stW">WhatsApp</button><button class="g" id="stP" style="color:var(--ac)">Print / PDF</button></div>
+  <div class="row" style="margin-top:14px"><button id="stW">WhatsApp</button><button class="g" id="stPr" style="color:var(--ac)">Print / PDF</button></div>
 </div>
 
 <div class="sheet" id="logSheet" hidden>
@@ -279,7 +292,7 @@
 <div id="okb" hidden><div class="okc"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M14 27l8 8 16-17"/></svg><b id="okt"></b><small id="oks"></small></div></div>
 <div id="lock" hidden><img class="ll" src="icon-192.png" alt=""><h2 style="color:#fff;margin:0 0 4px">Enter PIN</h2><div id="dots"></div><div id="pad"></div><button class="g" id="lkOut" style="color:#a9cdc7;margin-top:20px">Forgot PIN? Sign out</button></div>
 <div class="modal" id="exitM" hidden><div><b style="font-size:19px">Do you want to exit?</b><small id="exTx" style="display:block;color:var(--mu);margin-top:6px"></small><div class="row" style="margin-top:18px"><button class="g" id="exStay" style="color:var(--tx)">Stay</button><button id="exGo">Exit</button></div></div></div>
-<div id="toast" hidden></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
 
 <script type="module" src="app.js"></script>
 </body>
